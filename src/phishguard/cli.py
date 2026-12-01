@@ -49,6 +49,9 @@ def _common_parent() -> argparse.ArgumentParser:
                        help="network time-out (default: 5)")
     group.add_argument("--protect", action="append", default=[], metavar="DOMAIN",
                        help="also detect look-alikes of this domain of yours (repeatable)")
+    group.add_argument("--protect-file", metavar="PATH",
+                       help="like --protect, with one domain per line from a file "
+                            "('#' starts a comment)")
     out = common.add_argument_group("output options")
     out.add_argument("--json", action="store_true", help="print machine-readable JSON")
     out.add_argument("--no-color", action="store_true", help="never use colour")
@@ -123,10 +126,19 @@ def _collect_urls(args: argparse.Namespace) -> List[str]:
 def _build_options(args: argparse.Namespace, parser: argparse.ArgumentParser) -> Options:
     if not 0 < args.timeout <= 60:
         parser.error("--timeout must be between 0 and 60 seconds")
+    protect = list(args.protect)
+    if args.protect_file:
+        try:
+            text = _read_bytes(args.protect_file).decode("utf-8", "replace")
+        except _InputError as exc:
+            parser.error(str(exc))
+        protect.extend(
+            line.strip() for line in text.splitlines() if line.strip() and not line.startswith("#")
+        )
     brands = list(DEFAULT_BRANDS)
-    for value in args.protect:
+    for value in protect:
         if not _DOMAIN_ARG.match(value.strip()):
-            parser.error("--protect expects a domain such as example.com, got %r" % value)
+            parser.error("expected a domain such as example.com to protect, got %r" % value[:80])
         brands.append(make_brand(value))
     return Options(brands=tuple(brands), online=args.online, tls=args.tls, timeout=args.timeout)
 

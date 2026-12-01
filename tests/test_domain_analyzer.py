@@ -54,6 +54,16 @@ class TestHelpers:
         assert "walmart" in skeleton_variants("wa1mart")
         assert "winamp" not in skeleton_variants("paypal")
 
+    def test_brand_names_containing_digits(self):
+        opts = Options()
+        assert "lookalike-homoglyph" in rules(analyze_domain("1passw0rd.example", opts))
+        assert "lookalike-homoglyph" in rules(analyze_domain("0ffice365.example", opts))
+
+    def test_brand_inside_a_longer_word_is_not_flagged(self):
+        opts = Options()
+        assert analyze_domain("lavanguardia.example", opts) == []
+        assert "lookalike-contains-brand" in rules(analyze_domain("vanguardxyz.example", opts))
+
     def test_skeleton_unicode(self):
         assert "apple" in skeleton_variants("аррӏе")  # Cyrillic look-alikes
         assert "paypal" in skeleton_variants("ｐａｙｐａｌ")  # full-width
@@ -133,6 +143,11 @@ class TestBrandLookalikes:
         findings = analyze_domain("paypal.com.evil.example", opts)
         assert "brand-in-subdomain" in rules(findings)
         assert "brand-in-subdomain" in rules(analyze_domain("login.microsoftonline.evil.example", opts))
+
+    @pytest.mark.parametrize("host", ["santander-seguridad.example", "bbva-acceso-clientes.example",
+                                      "caixabank-sicherheit.example", "laposte-securite.example"])
+    def test_keywords_in_other_languages_raise_severity(self, opts, host):
+        assert by_rule(analyze_domain(host, opts), "lookalike-combosquat")[0].severity == Severity.HIGH
 
     def test_short_brand_names_do_not_match_inside_words(self, opts):
         assert analyze_domain("groups.example.com", opts) == []

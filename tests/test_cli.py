@@ -88,6 +88,26 @@ def test_protect_flag(capsys):
     assert any(f["rule"] == "lookalike-typosquat" for f in json.loads(out)["reports"][0]["findings"])
 
 
+def test_protect_file(capsys, tmp_path):
+    path = tmp_path / "mine.txt"
+    path.write_text("# my domains\nacmecorp.com\n\nsecond-brand.org\n")
+    _, out, _ = run(capsys, "domain", "acmecorb.com", "second-brand.com", "--protect-file", str(path), "--json")
+    first, second = json.loads(out)["reports"]
+    assert any(f["rule"] == "lookalike-typosquat" for f in first["findings"])
+    assert any(f["rule"].startswith("lookalike-") for f in second["findings"])
+
+
+def test_protect_file_errors(capsys, tmp_path):
+    with pytest.raises(SystemExit) as exc:
+        main(["domain", "example.com", "--protect-file", str(tmp_path / "missing.txt")])
+    assert exc.value.code == 2
+    bad = tmp_path / "bad.txt"
+    bad.write_text("not a domain\n")
+    with pytest.raises(SystemExit) as exc:
+        main(["domain", "example.com", "--protect-file", str(bad)])
+    assert exc.value.code == 2
+
+
 @pytest.mark.parametrize("value", ["not a domain", "x", "a/b.com", ""])
 def test_protect_validation(capsys, value):
     with pytest.raises(SystemExit) as exc:

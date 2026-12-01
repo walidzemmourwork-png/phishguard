@@ -27,7 +27,7 @@ audit and trust it.
 | Area | Examples |
 |---|---|
 | **URLs** | `user@host` tricks (`paypal.com@evil.example`), backslash parser confusion, raw/obfuscated IPs (`0x7f.1`, `3232235777`), punycode, open-redirect parameters, `javascript:`/`data:` links, shorteners, plain-HTTP login pages, defanged input (`hxxp`, `[.]`) |
-| **Look-alike domains** | homoglyphs (`paypa1`, `rnicrosoft`, Cyrillic `а`), typosquats (`paypall`), combosquats (`paypal-secure-login`), same name on another TLD (`paypal.co`), brand in the sub-domain (`paypal.com.evil.example`), mixed-script IDN labels, free-hosting abuse (`paypal.github.io`) |
+| **Look-alike domains** | homoglyphs (`paypa1`, `rnicrosoft`, Cyrillic `а`), typosquats (`paypall`), combosquats (`paypal-secure-login`, also with Spanish, Portuguese, French, German and Italian words), same name on another TLD (`paypal.co`), brand in the sub-domain (`paypal.com.evil.example`), mixed-script IDN labels, free-hosting abuse (`paypal.github.io`) against a [built-in catalogue](#brand-catalogue) of about 400 brands |
 | **E-mail headers** | display-name impersonation, `Reply-To` / `Return-Path` mismatches, SPF / DKIM / DMARC results and alignment, duplicate `From` headers, `Received` chain anomalies, forged dates, pressure language (English and Spanish) |
 | **E-mail body** | link text that shows one site while the link goes to another, password fields and forms, scripts/iframes/meta-refresh, credential requests, every link analysed individually |
 | **Attachments** | executables, `invoice.pdf.exe` double extensions, right-to-left-override names, macro/HTML/ISO files, archives, SHA-256 of each file |
@@ -87,6 +87,7 @@ phishguard email examples/legitimate.eml
 | `--json` | JSON output (`schema_version: 1`) |
 | `--fail-on suspicious\|phishing` | exit with status 1 when any result reaches the level |
 | `--protect DOMAIN` | also detect look-alikes of your own domain (repeatable) |
+| `--protect-file PATH` | the same, with one domain per line from a file |
 | `--online` | also resolve DNS and look up the domain's registration date |
 | `--tls` | also do a TLS handshake with the host (implies `--online`) |
 | `--timeout SECONDS` | network time-out (default 5) |
@@ -95,6 +96,29 @@ phishguard email examples/legitimate.eml
 
 Exit status: `0` normally, `1` when `--fail-on` triggers, `2` on usage or input
 errors.
+
+## Brand catalogue
+
+[`catalog.py`](src/phishguard/catalog.py) lists about 400 brands and 800 genuine
+domains that phishers impersonate, grouped by region:
+
+| Group | Covers |
+|---|---|
+| Global tech and finance | Microsoft, Google, Apple, Amazon, Meta, PayPal, developer and SaaS tools, password managers, payment apps, crypto exchanges and wallets |
+| Global consumer | streaming, gaming, social networks, marketplaces, travel and airlines |
+| Logistics | DHL, FedEx, UPS, USPS, DPD and similar |
+| Europe | Spain (banks, Correos, Movistar, utilities, Bizum), Portugal, France, Germany, Italy, Benelux, UK and Ireland, Poland, Turkey, Russia, Ukraine |
+| Americas | United States, Canada, Mexico, Brazil, Argentina, Colombia, Chile, Peru |
+| Asia-Pacific | Australia, India, Japan, Korea, China, South-East Asia |
+| Middle East and Africa | Gulf and South African banks, M-Pesa, Flutterwave, Paystack |
+| Governments | Agencia Tributaria, DGT, Seguridad Social, HMRC and gov.uk, NHS, Agenzia delle Entrate, INPS, Gosuslugi |
+
+Tests check that every genuine domain is left alone, that the impersonation of
+every brand is caught, and that a few hundred well-known unrelated sites are not
+mistaken for a brand. A genuine domain missing from the list (a regional domain,
+say) is reported as a look-alike, so please open an issue or pull request with it.
+Protect your own domains with `--protect DOMAIN` or `--protect-file domains.txt`
+(one domain per line).
 
 ## How scoring works
 
@@ -138,9 +162,9 @@ print(mail.to_dict())                  # JSON-serialisable
 
 ## Limitations
 
-* The brand list ([`brands.py`](src/phishguard/brands.py)) and the data lists
-  ([`data.py`](src/phishguard/data.py)) are short on purpose. Add your own
-  brands with `--protect`.
+* The brand catalogue ([`catalog.py`](src/phishguard/catalog.py)) and the data lists
+  ([`data.py`](src/phishguard/data.py)) are curated by hand and cannot be complete.
+  Add your own brands with `--protect`.
 * The public-suffix handling is a built-in subset, so unusual suffixes can be
   mis-split.
 * Content hosted on a genuine, trusted domain (a phishing page on a legitimate

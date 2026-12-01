@@ -27,6 +27,7 @@ MULTI_LABEL_SUFFIXES = frozenset(
     co.kr or.kr go.kr
     com.ua com.pl com.pe gob.pe com.ve com.ec com.uy com.py com.bo gob.cl
     com.ng com.eg com.sa com.pk com.my com.ph com.vn com.bd
+    gov.co gov.sg gov.it gov.pt gouv.fr nhs.uk co.id co.il co.th
     """.split()
 )
 
@@ -92,6 +93,12 @@ COMBO_KEYWORDS = frozenset(
     authenticate confirm confirmation recovery unlock alert alerts online web
     mail portal customer official id my app access checkout invoice refund
     center centre team notice notification
+    seguridad seguro seguros cliente clientes acceso verificacion verificar cuenta banco
+    banca soporte ayuda pago pagos factura envio entrega tarjeta clave personal privada
+    seguranca conta suporte entrega pagamento acesso
+    securite compte connexion assistance paiement client espace
+    sicherheit konto anmeldung kundenservice kunden zahlung
+    sicurezza conto accesso assistenza pagamento clienti
     """.split()
 )
 

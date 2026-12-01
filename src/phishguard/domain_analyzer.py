@@ -8,9 +8,10 @@ import re
 import unicodedata
 from collections import Counter
 from dataclasses import dataclass
-from typing import List, Optional, Set, Tuple
+from functools import lru_cache
+from typing import FrozenSet, List, Optional, Set, Tuple
 
-from .brands import Brand, lookup_known
+from .brands import EXACT_ONLY_LABELS, Brand, lookup_known
 from .config import Options
 from .data import (
     COMBO_KEYWORDS,
@@ -109,7 +110,8 @@ _PAIR_SUBS = (("rn", "m"), ("vv", "w"), ("cl", "d"))
 _MAX_VARIANTS = 32
 
 
-def skeleton_variants(label: str) -> Set[str]:
+@lru_cache(maxsize=8192)
+def skeleton_variants(label: str) -> FrozenSet[str]:
     """Every plausible ASCII reading of ``label`` (homoglyphs, 0/o, rn/m...)."""
     text = unicodedata.normalize("NFKD", label.lower())
     text = "".join(
@@ -132,7 +134,7 @@ def skeleton_variants(label: str) -> Set[str]:
             variants.add(base.replace("-", ""))
     if len(variants) > _MAX_VARIANTS:
         variants = set(sorted(variants)[:_MAX_VARIANTS])
-    return variants
+    return frozenset(variants)
 
 
 def osa_distance(a: str, b: str) -> int:
@@ -216,6 +218,15 @@ def parse_ip_host(host: str) -> Optional[Tuple[ipaddress._BaseAddress, bool]]:
 _LabelMatch = Tuple[str, Severity, str]
 
 
+def _reads_as(text: str, brand_label: str) -> bool:
+    """Can ``text`` be read as ``brand_label`` (and is not it)? Compares the
+    ASCII readings of both, so brand names containing digits ("1password")
+    are covered too."""
+    if text == brand_label:
+        return False
+    return bool(skeleton_variants(text) & (skeleton_variants(brand_label) | {brand_label}))
+
+
 def _match_label(label: str, brand_label: str, shared: bool) -> Optional[_LabelMatch]:
     """How does ``label`` imitate ``brand_label``? ``None`` if it does not."""
     if label == brand_label:
@@ -225,13 +236,18 @@ def _match_label(label: str, brand_label: str, shared: bool) -> Optional[_LabelM
             "uses the brand name '%s' on a domain that is not one of its known domains"
             % brand_label,
         )
-    if brand_label in skeleton_variants(label):
+    if _reads_as(label, brand_label):
         return (
             "lookalike-homoglyph",
             Severity.HIGH,
             "'%s' reads as '%s' (look-alike characters)" % (label, brand_label),
         )
-    if len(brand_label) >= 6 and len(label) >= 5 and abs(len(label) - len(brand_label)) <= 2:
+    if (
+        len(brand_label) >= 6
+        and len(label) >= 5
+        and abs(len(label) - len(brand_label)) <= 2
+        and brand_label not in EXACT_ONLY_LABELS
+    ):
         distance = osa_distance(label, brand_label)
         if distance == 1:
             return (
@@ -248,7 +264,7 @@ def _match_label(label: str, brand_label: str, shared: bool) -> Optional[_LabelM
     tokens = [t for t in re.split(r"[-_]", label) if t]
     if len(tokens) > 1:
         for token in tokens:
-            if token == brand_label or brand_label in skeleton_variants(token):
+            if token == brand_label or _reads_as(token, brand_label):
                 others = [t for t in tokens if t != token]
                 severity = (
                     Severity.HIGH
@@ -274,7 +290,7 @@ def _match_label(label: str, brand_label: str, shared: bool) -> Optional[_LabelM
                 Severity.HIGH,
                 "combines the brand name '%s' with '%s'" % (brand_label, remainder),
             )
-        if len(brand_label) >= 6:
+        if remainder and len(brand_label) >= 6:
             return (
                 "lookalike-contains-brand",
                 Severity.LOW,
