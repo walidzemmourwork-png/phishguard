@@ -1,0 +1,23 @@
+Return-Path: <news@news.example.org>
+Received: from mx.reader.example (mx.reader.example [192.0.2.20])
+	by inbox.reader.example with ESMTPS; Mon, 01 Dec 2025 09:00:30 +0000
+Received: from mail.news.example.org ([198.51.100.25])
+	by mx.reader.example with ESMTP; Mon, 01 Dec 2025 09:00:20 +0000
+Authentication-Results: mx.reader.example;
+	spf=pass smtp.mailfrom=news@news.example.org;
+	dkim=pass header.d=news.example.org;
+	dmarc=pass header.from=news.example.org
+From: "Example Newsletter" <news@news.example.org>
+To: reader@reader.example
+Subject: Your December newsletter
+Date: Mon, 01 Dec 2025 09:00:10 +0000
+Message-ID: <20251201090010.1@news.example.org>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+Hello,
+
+Here is what is new this month. Read the full story at
+https://www.example.org/blog/december-news.
+
+Thanks for reading!

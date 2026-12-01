@@ -1,0 +1,37 @@
+Return-Path: <bounce@mailer.bulk-sender.example>
+Received: from mx.victim.example (mx.victim.example [192.0.2.10])
+	by inbox.victim.example with ESMTPS; Tue, 02 Dec 2025 03:14:30 +0000
+Received: from mail.bulk-sender.example ([203.0.113.45])
+	by mx.victim.example with ESMTP; Tue, 02 Dec 2025 03:14:20 +0000
+Authentication-Results: mx.victim.example;
+	spf=fail smtp.mailfrom=bounce@mailer.bulk-sender.example;
+	dkim=none;
+	dmarc=fail header.from=paypa1-secure.example
+From: "PayPal Support" <service@paypa1-secure.example>
+Reply-To: paypal.resolution.team@gmail.com
+To: victim@victim.example
+Subject: URGENT: Your account has been suspended - verify your account within 24 hours
+Date: Tue, 02 Dec 2025 03:14:10 +0000
+Message-ID: <abc123@mailer.bulk-sender.example>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="BOUNDARY"
+
+--BOUNDARY
+Content-Type: text/html; charset=utf-8
+
+<html><body>
+<p>Dear customer, we noticed unusual activity on your account.
+Confirm your identity now or your account will be suspended.</p>
+<p><a href="http://paypa1-secure.example/signin?id=victim@victim.example">www.paypal.com/myaccount</a></p>
+<form action="http://paypa1-secure.example/collect">
+<input type="password" name="p">
+</form>
+<p><a href="https://bit.ly/3xAmPle">Unsubscribe</a></p>
+</body></html>
+--BOUNDARY
+Content-Type: application/octet-stream; name="invoice.pdf.exe"
+Content-Disposition: attachment; filename="invoice.pdf.exe"
+Content-Transfer-Encoding: base64
+
+dGVzdA==
+--BOUNDARY--
